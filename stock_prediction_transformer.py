@@ -1,30 +1,30 @@
-#%%writefile stock_prediction_transformer.py
-# stock_prediction_transformer.py
-import numpy as np
-import pandas as pd
-import yfinance as yf
-import torch
-import torch.nn as nn
-import torch.optim as optim
-from torch.utils.data import Dataset, DataLoader
-from sklearn.preprocessing import MinMaxScaler
-from sklearn.metrics import mean_squared_error, mean_absolute_error
+"""Custom PyTorch Transformer for daily multi-step stock price forecasting."""
+
 import datetime
 import json
 import os
-import gradio as gr
-import matplotlib.pyplot as plt
-from tqdm import tqdm
 import shutil
 
-# Define constants
+import gradio as gr
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import yfinance as yf
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.preprocessing import MinMaxScaler
+from torch.utils.data import DataLoader, Dataset
+from tqdm import tqdm
+
+# Configuration & runtime constants
 CONFIG_PATH = "config.json"
 MODELS_DIR = "models"
 DATA_DIR = "data"
 DEFAULT_HISTORY_POINTS = 30  # Number of price points to use for prediction
 DEFAULT_SEQ_LEN = 60  # Sequence length for transformer input
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-print("cuda" if torch.cuda.is_available() else "cpu")
 # Initialize or load configuration
 def init_config():
     if os.path.exists(CONFIG_PATH):
@@ -330,21 +330,22 @@ class ModelTrainer:
         return self.model
 
     def save_model(self, path):
-        """Save model to disk"""
-        print("Current Working Directory:", os.getcwd())  # Check where it's running
-        
+        """Save model and optimizer state dicts to disk."""
+        normalized_path = os.path.normpath(path.replace("\\", "/"))
+        os.makedirs(os.path.dirname(normalized_path) or ".", exist_ok=True)
         torch.save({
             'model_state_dict': self.model.state_dict(),
             'optimizer_state_dict': self.optimizer.state_dict(),
-        }, path)
+        }, normalized_path)
 
     def load_model(self, path, seq_len=DEFAULT_SEQ_LEN):
-        """Load model from disk"""
-        if not os.path.exists(path):
+        """Load model checkpoint from disk, falling back to a fresh model if missing."""
+        normalized_path = os.path.normpath(path.replace("\\", "/"))
+        if not os.path.exists(normalized_path):
             return self.create_model(seq_len)
 
         self.create_model(seq_len)
-        checkpoint = torch.load(path, weights_only=True)
+        checkpoint = torch.load(normalized_path, map_location=DEVICE, weights_only=True)
         self.model.load_state_dict(checkpoint['model_state_dict'])
         self.optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
         return self.model
@@ -473,12 +474,12 @@ class StockManager:
         if data is None or data.empty:
             return f"Failed to fetch data for {ticker}."
 
-        # Add stock to config
+        # Add stock to config with POSIX-style relative path for cross-platform compatibility
         self.config["stocks"][ticker] = {
             "added_date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "last_trained": None,
             "accuracy": None,
-            "model_path": os.path.join(MODELS_DIR, f"{ticker}_model.pt")
+            "model_path": f"{MODELS_DIR}/{ticker}_model.pt"
         }
         save_config(self.config)
 
