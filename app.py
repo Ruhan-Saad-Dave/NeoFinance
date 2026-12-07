@@ -1,20 +1,15 @@
 from google.genai import types
 from google.genai import client
 from dotenv import load_dotenv
-from typing import List
 from tools import *
 from google.genai import errors
 import gradio as gr
 import os
-import tempfile
 import numpy as np
-import scipy.io.wavfile as wav
-import librosa
 
-# 👇 Whisper import
+# Load Whisper ASR model
 from transformers import pipeline
 
-# Load Whisper model
 asr_pipeline = pipeline("automatic-speech-recognition", model="openai/whisper-small")
 
 load_dotenv()
@@ -134,24 +129,20 @@ def process_audio(audio_data, history, chat_state):
         yield history, chat_state
 
 def main():
-    with gr.Blocks(title="AuroFinance") as demo:
-        gr.Markdown("""# AuroFinance
-        Hello! I am your all-in-one financial assistant (You can ask any doubts regarding Finance).  
-        I can perform the following tasks:        
-        - Provide financial literacy to help you make better financial decisions.  
-        - Fetch historical and current stock prices and provide stock info.  
-        - Predict stock prices using a transformer & provide a graph for better understanding.  
+    with gr.Blocks(title="NeoFinance") as demo:
+        gr.Markdown("""# NeoFinance
+        Hello! I am your AI-powered financial assistant. Ask me anything about finance, markets, or personal investing.
 
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**NOTE:**  
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Prediction works only for stocks listed on NASDAQ & NYSE (Support for Indian stocks will be added).  
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Pre-trained models: **Apple, Nike, NVIDIA**. *(Predictions are going to be inaccurate as Hugging Face is using a CPU.)*  
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Predictions are more accurate when ran on a **GPU** and for **short-term forecasts**.  
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- For stocks that are not pre-trained, our chatbot will **automatically train a model**, but due to the lack of GPU while hosting, **training may take up to 2 hours**.  
+        **Capabilities:**
+        - Financial literacy explanations and decision-making guidance.
+        - Historical, live intraday, and company overview stock data.
+        - Multi-day and intraday stock price forecasting using a custom PyTorch Transformer with confidence-interval charts.
+        - Loan and mortgage calculators with full amortisation schedules.
+        - Real-time and historical fiat and cryptocurrency exchange rates.
+        - Daily top 10 market gainers, losers, and most actively traded stocks.
+        - Historical commodity prices (**Gold, Silver, Platinum, Copper**) and stock news sentiment analysis.
 
-        - Calculate your **Monthly Payment, Total Payment, and Total Interest** for loans and mortgages.  
-        - Perform **crypto-to-fiat conversions** or convert between different fiat currencies for the current or past few days.  
-        - Provide the **top 10 gainers and losers** in the stock market for the current date.  
-        - Provide **historical commodity prices** (Currently supports: **Gold, Silver, Platinum, Copper**).  
+        > **Note:** Pre-trained models are included for `AAPL`, `MSFT`, `GOOGL`, `DASH`, `HDFCBANK.NS`, `HDFCBANK.BO`, `RELIANCE.NS`, `TCS.NS`, and `TATAMOTORS.BO`. Untrained tickers are trained automatically on first request (GPU recommended; CPU training may take up to 2 hours). Forecasts are for educational purposes only and are not financial advice.
         """)
 
         chat_state = gr.State(None)

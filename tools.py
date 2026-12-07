@@ -1,52 +1,29 @@
 import os
 import sys
 import json
-import numpy as np
-import base64
-import pandas as pd
-import matplotlib.pyplot as plt
 import io
-from PIL import Image
+import traceback
+from datetime import datetime
+from typing import Union, List, Dict
+
+import numpy as np
+import matplotlib.pyplot as plt
 import requests
-import gradio as gr
 import cloudinary
 import cloudinary.uploader
-import traceback
 import yfinance as yf
-import torch
-import torch.nn as nn
-import random
-from sklearn.preprocessing import MinMaxScaler
-from typing import Union, List, Dict
-import google.generativeai as genai
 from dotenv import load_dotenv
-from datetime import datetime
 
 load_dotenv()
-api_key = os.getenv("GEMINI_API_KEY")
 ALPHA_API_KEY = os.getenv("ALPHA_API_KEY")
-        
-# Configure the API
-genai.configure(api_key=api_key)
-            
-# Use the default model
-model = genai.GenerativeModel('gemini-2.0-flash')
 
 cloudinary.config(
     cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
     api_key=os.getenv("CLOUDINARY_API_KEY"),
     api_secret=os.getenv("CLOUDINARY_API_SECRET")
 )
-# Assuming the stock prediction transformer code is in the same directory
+
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from stock_prediction_transformer import (
-    StockDataHandler, 
-    StockDataset, 
-    StockTransformer, 
-    ModelTrainer,
-    DEFAULT_SEQ_LEN,
-    DEVICE
-)
 
 
 def fetch_stock_info(symbol: str):

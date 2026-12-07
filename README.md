@@ -10,6 +10,7 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-Custom%20Transformer-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini%201.5%20Pro-Function%20Calling-4285F4?style=for-the-badge&logo=google&logoColor=white)
 ![Gradio](https://img.shields.io/badge/Gradio-Web%20UI-FF7C00?style=for-the-badge)
+![License](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)
 
 </div>
 
@@ -27,19 +28,17 @@ The system integrates a **custom-built PyTorch Transformer** for multi-step stoc
 
 The core of NeoFinance is a **function-calling agentic loop** powered by Google Gemini 1.5 Pro. Fifteen Python tools — covering stock data, ML predictions, forex, crypto, loans, news sentiment, and more — are exposed to the LLM as callable functions. Gemini reads their names, descriptions, and type signatures, then decides autonomously which tool to call, with what arguments, and whether to chain multiple calls together.
 
-```
-User Input (text or voice)
-        ↓
-  Gemini 1.5 Pro
-  ┌─ reads tool schemas ──────────────────────────────────┐
-  │  selects tool(s), determines arguments                 │
-  │  chains calls if needed                                │
-  └───────────────────────────────────────────────────────┘
-        ↓
-  Python Tool Execution
-  (live data fetch / ML inference)
-        ↓
-  Gemini formats results → streamed back to UI
+```mermaid
+flowchart TD
+    A["User Input (Text or Voice via Whisper)"] --> B["Gradio Web UI (Per-Session State)"]
+    B --> C["Gemini 1.5 Pro (Reads 15 Tool Schemas)"]
+    C -->|"Selects tool(s) & arguments"| D["Python Tool Execution (tools.py)"]
+    D --> E["Market Data APIs (Yahoo Finance & Alpha Vantage)"]
+    D --> F["Custom PyTorch Transformer (Daily & Intraday)"]
+    D --> G["Financial Calculators (Loans & Mortgages)"]
+    F --> H["Matplotlib Chart → Cloudinary"]
+    E & H & G --> C
+    C -->|"Synthesised response + tables + chart"| B
 ```
 
 Each user session maintains its own isolated Gemini chat context, ensuring conversation history is never shared across concurrent users.
@@ -64,6 +63,8 @@ Rather than using raw prices, the model is trained on **7 derived financial feat
 
 All features are normalised to [0, 1] using a fitted MinMaxScaler stored alongside each model.
 
+![NeoFinance Transformer Feature Pipeline for AAPL](docs/assets/feature_engineering_aapl.png)
+
 ### Architecture
 
 | Component | Detail |
@@ -81,7 +82,9 @@ The model predicts **returns** (percentage changes), not raw prices. Predictions
 
 For predictions beyond 5 days, the model's output is blended with a historically-calibrated random walk component. The model's weight decays linearly with the forecast horizon, while the random component scales with `√t` — consistent with the efficient market hypothesis. A mean-reversion pull is applied after ~22 days to prevent runaway long-horizon drift. All predictions are bounded within a `±2σ` confidence envelope.
 
-### Accuracy on Pre-trained Models
+### Evaluation Results & Pre-trained Models
+
+Evaluated on a chronological 80/20 train/test split using normalised RMSE accuracy (`1 − RMSE / mean(actual_returns)`):
 
 | Ticker | Exchange | Test Accuracy |
 |--------|----------|---------------|
@@ -90,7 +93,7 @@ For predictions beyond 5 days, the model's output is blended with a historically
 | NVDA | NASDAQ | 89.2% |
 | HDFCBANK.NS | NSE India | 89.0% |
 
-For any untrained ticker, the system automatically fetches data, trains a model, and saves it for future use.
+Pre-trained checkpoints included in `models/`: `AAPL`, `MSFT`, `GOOGL`, `DASH`, `HDFCBANK.NS`, `HDFCBANK.BO`, `RELIANCE.NS`, `TCS.NS`, and `TATAMOTORS.BO`. For any untrained ticker, the system automatically fetches data, trains a model, and saves it for future use.
 
 ---
 
@@ -131,8 +134,8 @@ For any untrained ticker, the system automatically fetches data, trains a model,
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/Ruhan-Saad-Dave/Neo.git
-cd Neo
+git clone https://github.com/Ruhan-Saad-Dave/NeoFinance.git
+cd NeoFinance
 python -m venv myenv
 
 # Windows
@@ -146,7 +149,7 @@ pip install -r requirements.txt
 
 ### 2. API Keys
 
-Create a `.env` file in the project root:
+Copy `.env.example` to `.env` in the project root and fill in your API keys:
 
 ```
 GEMINI_API_KEY="..."
@@ -178,6 +181,28 @@ Gradio will print a local URL and a temporary public share link.
 
 ---
 
+## Project Structure
+
+```
+NeoFinance/
+├── app.py                                   # Gradio chat UI, Whisper STT, Gemini agentic loop
+├── tools.py                                 # 15 Gemini-callable financial tools & chart uploader
+├── stock_prediction_transformer.py          # Custom PyTorch daily forecasting Transformer
+├── stock_prediction_transformer_intraday.py # Custom PyTorch intraday (1-min) Transformer
+├── config.json                              # Model hyperparameters & tracked evaluation metrics
+├── .env.example                             # Template for required API keys
+├── LICENSE                                  # MIT License
+├── models/                                  # Pre-trained PyTorch model checkpoints (.pt)
+├── data/                                    # Cached historical market datasets (.csv)
+└── docs/                                    # Technical documentation & visuals
+    ├── assets/
+    ├── system_overview.md
+    ├── tools.md
+    └── transformer_architecture.md
+```
+
+---
+
 ## Documentation
 
 Full technical documentation is in the [`docs/`](docs/) folder:
@@ -199,55 +224,12 @@ Built by **Team Code Crusaders** at a 24-hour hackathon.
 
 ---
 
-## Putting This on Your Resume
+## Disclaimer
 
-### Header Line
+NeoFinance is built for educational and informational purposes only. Stock price forecasts and financial summaries generated by this application do not constitute financial or investment advice.
 
-```
-NeoFinance — Agentic AI Financial Assistant          GitHub: github.com/Ruhan-Saad-Dave/Neo
-Tech: Python · PyTorch · Google Gemini · Gradio · Hugging Face Transformers · Alpha Vantage
-```
+---
 
-### Bullet Points
+## License
 
-Pick 3–4 based on the job description. Each is written in resume style: **what you did → how → result/scale**.
-
-**Agentic AI — lead with this, it's the most differentiated skill:**
-> Designed and implemented an agentic AI system using Google Gemini 1.5 Pro function calling, exposing 15 domain-specific financial tools that the LLM selects and orchestrates autonomously at runtime
-
-**Custom Transformer — shows ML depth, not just API usage:**
-> Built a stock price forecasting Transformer from scratch in PyTorch — custom multi-head attention encoder, learned positional encoding, and autoregressive multi-step inference — achieving 96.3% test accuracy on AAPL
-
-**Feature engineering + uncertainty modelling — shows you understand the ML, not just the framework:**
-> Engineered 7 technical indicator features (MACD, RSI, Bollinger Bands, rolling volatility) and implemented a long-horizon uncertainty model blending transformer output with historically-calibrated random walk and mean reversion
-
-**Multimodal + multilingual — shows breadth:**
-> Integrated OpenAI Whisper for speech-to-text input and multilingual support — the LLM translates queries internally before tool dispatch and responds in the user's language
-
-**Shipped under pressure — hackathon context:**
-> Delivered end-to-end in 24 hours at a hackathon, covering data pipelines (Yahoo Finance, Alpha Vantage), real-time streaming UI (Gradio), and cloud image hosting (Cloudinary) for prediction charts
-
-### Picking the Right Bullets
-
-| Job description emphasises... | Prioritise |
-|-------------------------------|-----------|
-| "LLM agents", "tool use", "agentic systems" | Agentic AI bullet |
-| "ML engineering", "model development" | Transformer + feature engineering bullets |
-| "full-stack AI", "end-to-end ML" | Hackathon + agentic AI bullets |
-| "NLP", "multimodal" | Multimodal bullet |
-
-### Skills Section Keywords
-
-Make sure these appear somewhere in your Skills section — ATS systems and engineers both scan for them:
-
-```
-PyTorch · Transformer Architecture · LLM Function Calling · Agentic AI ·
-Hugging Face Transformers · Python · Time Series Forecasting · Gradio ·
-Google Gemini API · REST APIs · Feature Engineering
-```
-
-### One-Liner
-
-For tight resumes, a LinkedIn featured project, or as a talking point in interviews:
-
-> Built an agentic AI financial assistant with a custom PyTorch Transformer (96.3% accuracy) and 15 LLM-callable tools, shipped in 24 hours at a hackathon
+This project is licensed under the [MIT License](LICENSE).

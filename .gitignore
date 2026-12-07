@@ -1,4 +1,19 @@
+# Environment & secrets
 .env
-.gradio/
+
+# Python
 __pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
 myenv/
+
+# Gradio
+.gradio/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

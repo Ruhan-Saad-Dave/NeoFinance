@@ -43,8 +43,8 @@ This design pattern — where the LLM drives which tools to use and when — is 
 ### Installation
 
 ```bash
-git clone https://github.com/Ruhan-Saad-Dave/Neo.git
-cd Neo
+git clone https://github.com/Ruhan-Saad-Dave/NeoFinance.git
+cd NeoFinance
 
 # Create and activate a virtual environment
 # Windows (CMD):
@@ -93,7 +93,7 @@ Gradio will print a local URL (e.g. `http://127.0.0.1:7860`) and a temporary pub
 
 ### Pre-trained Models
 
-Pre-trained `.pt` model files for AAPL, NKE, NVDA, and HDFCBANK.NS are stored in the `models/` directory (tracked via Git LFS). For any other stock, the system will automatically download data and train a new model on first use — this can take up to 2 hours on CPU.
+Pre-trained `.pt` model checkpoints for `AAPL`, `MSFT`, `GOOGL`, `DASH`, `HDFCBANK.NS`, `HDFCBANK.BO`, `RELIANCE.NS`, `TCS.NS`, and `TATAMOTORS.BO` are stored in the `models/` directory (tracked via Git LFS). For any other stock, the system will automatically download data and train a new model on first use — this can take up to 2 hours on CPU.
 
 ### Configuration File
 

@@ -1,8 +1,7 @@
-fastapi
-uvicorn
 gradio
 google-genai
 python-dotenv
+requests
 yfinance
 torch
 pandas
@@ -10,12 +9,7 @@ numpy
 scikit-learn
 matplotlib
 tqdm
-schedule
-google-generativeai
 cloudinary
-asyncio
-soundfile
 transformers
 accelerate
-python-ffmpeg
-TTS
+soundfile
