@@ -4,7 +4,7 @@
 
 ### AI-Powered Financial Assistant with Agentic Architecture
 
-*Originally built in 24 hours at a hackathon · Hardened with BYOK isolation, tests, CI, and Docker*
+*Originally built in 24 hours at a hackathon · Packaged for effortless local setup (CUDA / Apple MPS / CPU) with BYOK isolation, tests, CI, and Docker*
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Ruhan-Saad-Dave/NeoFinance/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Ruhan-Saad-Dave/NeoFinance/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
@@ -141,27 +141,57 @@ Pre-trained checkpoints included in `models/`: `AAPL`, `MSFT`, `GOOGL`, `DASH`, 
 
 ---
 
-## Setup
+## Quick Start (Run Locally on Your Device)
 
-### 1. Clone & Install
+NeoFinance automatically uses your local **NVIDIA GPU (CUDA)**, **Apple Silicon GPU (MPS)**, or **CPU** — giving you fast Transformer inference, Whisper voice transcription, and private local chat history without cloud compute costs.
+
+### Option 1: One-Command Launcher (Fastest)
+
+Clone the repository and run the launcher for your OS — it creates a virtual environment, installs dependencies once, and opens NeoFinance in your browser:
 
 ```bash
 git clone https://github.com/Ruhan-Saad-Dave/NeoFinance.git
 cd NeoFinance
-python -m venv myenv
 
-# Windows
-myenv\Scripts\activate
+# Windows (or double-click run.bat)
+.\run.bat
 
 # macOS / Linux
-source myenv/bin/activate
-
-pip install -r requirements.txt
+chmod +x run.sh && ./run.sh
 ```
 
-### 2. API Keys
+### Option 2: Install as a CLI Package
 
-Copy `.env.example` to `.env` in the project root and fill in your API keys:
+```bash
+git clone https://github.com/Ruhan-Saad-Dave/NeoFinance.git
+cd NeoFinance
+python -m venv .venv
+
+# Windows: .venv\Scripts\activate  |  macOS / Linux: source .venv/bin/activate
+pip install -e .
+
+# Optional: verify Python, GPU/CPU accelerator, and bundled checkpoints
+neofinance --check
+
+# Launch local web UI (opens http://127.0.0.1:7860 automatically)
+neofinance
+```
+
+Useful CLI flags: `neofinance --port 8080`, `neofinance --byok-only`, `neofinance --no-browser`, `neofinance --share`.
+
+### Option 3: Docker Compose
+
+```bash
+docker compose up
+```
+
+Then open `http://127.0.0.1:7860` and enter your keys in **⚙️ API Key Settings**.
+
+### API Keys (In-App Settings or `.env`)
+
+You don't need to edit any config files to get started — just open **⚙️ API Key Settings (Bring Your Own Key)** in the web UI and paste your keys for the current session.
+
+Alternatively, for local convenience, copy `.env.example` to `.env` in the project root:
 
 ```
 GEMINI_API_KEY="..."
@@ -175,32 +205,9 @@ CLOUDINARY_API_SECRET="..."
 |-----|----------------|
 | `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/app/apikey) |
 | `ALPHA_API_KEY` | [Alpha Vantage](https://www.alphavantage.co/support/#api-key) — free tier available |
-| Cloudinary keys | [Cloudinary Console](https://console.cloudinary.com/pm) → Settings → API Keys |
+| Cloudinary keys *(optional)* | [Cloudinary Console](https://console.cloudinary.com/pm) → Settings → API Keys |
 
-> **Deploying Publicly (BYOK-Only Mode):** Set `ALLOW_SERVER_KEYS=false` in your hosting environment variables so visitors must enter their own API keys in **⚙️ API Key Settings** and cannot consume your quota. Each user's keys are isolated in session RAM via `contextvars`, and chat history stays locally in their own browser with a **🗑️ Clear History** button.
-
-> **Note:** The Alpha Vantage free tier allows 25 requests per day. GPU is recommended for training new models; CPU training can take up to 2 hours.
-
-### 3. Run
-
-```bash
-# Windows
-python app.py
-
-# macOS / Linux
-python3 app.py
-```
-
-Gradio will start a local server (`http://127.0.0.1:7860`). Public sharing is disabled by default for security; set `GRADIO_SHARE=true` in `.env` to opt in.
-
-### 4. Deploy with Docker (Railway / Render / Hugging Face Spaces)
-
-The included [`Dockerfile`](Dockerfile) runs as a non-root user, installs CPU PyTorch, binds `0.0.0.0:$PORT`, and defaults to `ALLOW_SERVER_KEYS=false` (BYOK-only mode):
-
-```bash
-docker build -t neofinance .
-docker run -p 7860:7860 neofinance
-```
+> **Note:** The Alpha Vantage free tier allows 25 requests per day. A local NVIDIA CUDA or Apple Silicon (MPS) GPU accelerates training new models; CPU training for untrained tickers can take up to 2 hours. For multi-user or public hosting, set `ALLOW_SERVER_KEYS=false` (or run `neofinance --byok-only`) so visitors must enter their own keys.
 
 ---
 
@@ -225,13 +232,16 @@ Security highlights (full details in [SECURITY.md](SECURITY.md)):
 ```
 NeoFinance/
 ├── app.py                                 # Gradio web UI, Whisper STT, BYOK settings & chat loop
-├── neofinance/                            # Core application package
+├── run.bat / run.sh                       # One-command local launchers (Windows / macOS & Linux)
+├── neofinance/                            # Installable Python package (`neofinance` CLI)
+│   ├── cli.py                             # CLI entrypoint (`neofinance --check`, `--port`, etc.)
 │   ├── tools.py                           # 15 Gemini-callable tools & ContextVar credential guards
 │   └── models/
-│       ├── daily_transformer.py           # Custom PyTorch daily forecasting Transformer
+│       ├── daily_transformer.py           # Custom PyTorch daily Transformer (CUDA / MPS / CPU)
 │       └── intraday_transformer.py        # Custom PyTorch 1-minute intraday Transformer
 ├── tests/                                 # Unit, security, concurrency & integration tests
 │   ├── test_app.py
+│   ├── test_cli.py
 │   ├── test_integration.py
 │   ├── test_tools.py
 │   └── test_transformer.py
@@ -242,9 +252,9 @@ NeoFinance/
 ├── models/                                # Pre-trained PyTorch checkpoints (.pt, Git LFS)
 ├── data/                                  # Cached historical market datasets (.csv)
 ├── .github/workflows/ci.yml               # GitHub Actions CI (syntax check + pytest)
-├── Dockerfile                             # Production non-root container (BYOK-only default)
+├── Dockerfile & docker-compose.yml        # Non-root container & one-command local Docker setup
 ├── config.json                            # Model hyperparameters & tracked checkpoints
-├── pyproject.toml                         # Project metadata & pytest configuration
+├── pyproject.toml                         # PEP 621 package metadata, CLI script & pytest config
 ├── requirements.txt                       # Runtime dependencies
 ├── .env.example                           # Environment & BYOK configuration template
 ├── SECURITY.md                            # Security controls & vulnerability reporting

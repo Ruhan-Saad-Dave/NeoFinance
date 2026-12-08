@@ -555,12 +555,9 @@ def build_demo() -> gr.Blocks:
 
 
 def main():
-    demo = build_demo()
-    # Bind to 0.0.0.0 automatically on cloud hosts (when PORT or GRADIO_SERVER_NAME is set); localhost otherwise
-    server_name = os.getenv("GRADIO_SERVER_NAME", "0.0.0.0" if os.getenv("PORT") else "127.0.0.1")
-    server_port = int(os.getenv("PORT", os.getenv("GRADIO_SERVER_PORT", "7860")))
-    enable_share = os.getenv("GRADIO_SHARE", "false").strip().lower() == "true"
-    demo.launch(server_name=server_name, server_port=server_port, share=enable_share, pwa=True)
+    from neofinance.cli import main as cli_main
+
+    return cli_main()
 
 
 if __name__ == "__main__":

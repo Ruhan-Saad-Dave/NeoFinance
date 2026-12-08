@@ -29,7 +29,7 @@ jobs:
 
       - name: Syntax check
         run: |
-          python -m py_compile app.py neofinance/tools.py neofinance/models/daily_transformer.py neofinance/models/intraday_transformer.py
+          python -m py_compile app.py neofinance/cli.py neofinance/tools.py neofinance/models/daily_transformer.py neofinance/models/intraday_transformer.py
 
       - name: Run unit tests
         run: |

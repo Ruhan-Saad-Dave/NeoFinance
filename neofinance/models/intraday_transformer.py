@@ -29,7 +29,16 @@ MODELS_DIR = "models"
 DATA_DIR = "data"
 DEFAULT_HISTORY_POINTS = 30  # Number of price points to use for prediction
 DEFAULT_SEQ_LEN = 60  # Sequence length for transformer input
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+def _select_device() -> torch.device:
+    """Pick the fastest available local accelerator (CUDA GPU, Apple MPS, or CPU)."""
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        return torch.device("mps")
+    return torch.device("cpu")
+
+
+DEVICE = _select_device()
 # Initialize or load configuration
 def init_config():
     if os.path.exists(CONFIG_PATH):

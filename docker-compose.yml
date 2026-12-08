@@ -1,0 +1,15 @@
+services:
+  neofinance:
+    build: .
+    container_name: neofinance
+    ports:
+      - "7860:7860"
+    environment:
+      - GRADIO_SERVER_NAME=0.0.0.0
+      - PORT=7860
+      - ALLOW_SERVER_KEYS=${ALLOW_SERVER_KEYS:-false}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+    volumes:
+      - ./models:/app/models
+      - ./data:/app/data
+    restart: unless-stopped
