@@ -396,7 +396,8 @@ def process_audio(audio_data, history, chat_state, user_keys=None):
         yield history, history, chat_state
 
 
-def main():
+def build_demo() -> gr.Blocks:
+    """Construct the NeoFinance Gradio application with BYOK settings and local history."""
     with gr.Blocks(title="NeoFinance") as demo:
         gr.Markdown("""# NeoFinance
         Hello! I am your AI-powered financial assistant. Ask me anything about finance, markets, or personal investing.
@@ -550,8 +551,16 @@ def main():
         text_button.click(lambda: "", outputs=[msg])
         audio_button.click(lambda: None, outputs=[audio_input])
 
+    return demo
+
+
+def main():
+    demo = build_demo()
+    # Bind to 0.0.0.0 automatically on cloud hosts (when PORT or GRADIO_SERVER_NAME is set); localhost otherwise
+    server_name = os.getenv("GRADIO_SERVER_NAME", "0.0.0.0" if os.getenv("PORT") else "127.0.0.1")
+    server_port = int(os.getenv("PORT", os.getenv("GRADIO_SERVER_PORT", "7860")))
     enable_share = os.getenv("GRADIO_SHARE", "false").strip().lower() == "true"
-    demo.launch(share=enable_share, pwa=True)
+    demo.launch(server_name=server_name, server_port=server_port, share=enable_share, pwa=True)
 
 
 if __name__ == "__main__":

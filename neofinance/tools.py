@@ -12,6 +12,9 @@ from typing import Any, Dict, List, Optional, Union
 
 import cloudinary
 import cloudinary.uploader
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import requests

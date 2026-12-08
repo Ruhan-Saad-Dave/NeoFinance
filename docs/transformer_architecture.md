@@ -21,7 +21,7 @@ Both share the same architecture. Only the data source and trained weights diffe
 6. [Inference: Return → Price](#6-inference-return--price)
 7. [Long-Term Prediction Adjustment](#7-long-term-prediction-adjustment)
 8. [Evaluation Metric](#8-evaluation-metric)
-9. [Pre-trained Model Accuracies](#9-pre-trained-model-accuracies)
+9. [Evaluation Benchmarks & Pre-trained Models](#9-evaluation-benchmarks--pre-trained-models)
 10. [Class Reference](#10-class-reference)
 
 ---

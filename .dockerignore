@@ -1,0 +1,15 @@
+.git/
+.github/
+.env
+.venv/
+venv/
+myenv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.gradio/
+tests/
+docs/
+*.md
+LICENSE
+pyproject.toml

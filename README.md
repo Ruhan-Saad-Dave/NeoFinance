@@ -191,13 +191,22 @@ python app.py
 python3 app.py
 ```
 
-Gradio will start a local server (e.g., `http://127.0.0.1:7860`). Public sharing is disabled by default for security; set `GRADIO_SHARE=true` in `.env` to opt in.
+Gradio will start a local server (`http://127.0.0.1:7860`). Public sharing is disabled by default for security; set `GRADIO_SHARE=true` in `.env` to opt in.
+
+### 4. Deploy with Docker (Railway / Render / Hugging Face Spaces)
+
+The included [`Dockerfile`](Dockerfile) runs as a non-root user, installs CPU PyTorch, binds `0.0.0.0:$PORT`, and defaults to `ALLOW_SERVER_KEYS=false` (BYOK-only mode):
+
+```bash
+docker build -t neofinance .
+docker run -p 7860:7860 neofinance
+```
 
 ---
 
 ## Testing & Security
 
-Run the full unit and security test suite (covering calculators, mocked external APIs, concurrent BYOK session isolation, path-traversal/injection guards, feature engineering, no-leakage scaling, and Transformer forward pass):
+Run the full unit and end-to-end integration test suite (covering calculators, mocked external APIs, concurrent BYOK session isolation, path-traversal/injection guards, Gradio UI assembly, voice-to-chat pipeline, feature engineering, no-leakage scaling, and real Transformer inference):
 
 ```bash
 pip install pytest
@@ -221,8 +230,9 @@ NeoFinance/
 │   └── models/
 │       ├── daily_transformer.py           # Custom PyTorch daily forecasting Transformer
 │       └── intraday_transformer.py        # Custom PyTorch 1-minute intraday Transformer
-├── tests/                                 # 52 unit, security & multi-user concurrency tests
+├── tests/                                 # Unit, security, concurrency & integration tests
 │   ├── test_app.py
+│   ├── test_integration.py
 │   ├── test_tools.py
 │   └── test_transformer.py
 ├── docs/                                  # Technical deep-dives & visual assets
@@ -232,6 +242,7 @@ NeoFinance/
 ├── models/                                # Pre-trained PyTorch checkpoints (.pt, Git LFS)
 ├── data/                                  # Cached historical market datasets (.csv)
 ├── .github/workflows/ci.yml               # GitHub Actions CI (syntax check + pytest)
+├── Dockerfile                             # Production non-root container (BYOK-only default)
 ├── config.json                            # Model hyperparameters & tracked checkpoints
 ├── pyproject.toml                         # Project metadata & pytest configuration
 ├── requirements.txt                       # Runtime dependencies
