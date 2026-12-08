@@ -4,9 +4,9 @@
 
 ### AI-Powered Financial Assistant with Agentic Architecture
 
-*Built in 24 hours at a hackathon*
+*Originally built in 24 hours at a hackathon · Hardened with BYOK isolation, tests, CI, and Docker*
 
-[![CI](https://github.com/Ruhan-Saad-Dave/NeoFinance/actions/workflows/ci.yml/badge.svg)](https://github.com/Ruhan-Saad-Dave/NeoFinance/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/Ruhan-Saad-Dave/NeoFinance/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Ruhan-Saad-Dave/NeoFinance/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Custom%20Transformer-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini%202.5%20Flash-Function%20Calling-4285F4?style=for-the-badge&logo=google&logoColor=white)
