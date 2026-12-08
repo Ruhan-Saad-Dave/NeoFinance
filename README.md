@@ -121,6 +121,7 @@ Pre-trained checkpoints included in `models/`: `AAPL`, `MSFT`, `GOOGL`, `DASH`, 
 | **Finance** | Loan and mortgage calculators with full amortisation schedule |
 | **Voice** | Speech-to-text via Whisper — voice queries processed identically to text |
 | **Multilingual** | Detects user language, translates internally to call the right tool, responds in the user's language |
+| **BYOK & Privacy** | Per-session Bring Your Own Key settings isolated via `contextvars` + browser-local chat history with one-click clear |
 
 ---
 
@@ -176,6 +177,8 @@ CLOUDINARY_API_SECRET="..."
 | `ALPHA_API_KEY` | [Alpha Vantage](https://www.alphavantage.co/support/#api-key) — free tier available |
 | Cloudinary keys | [Cloudinary Console](https://console.cloudinary.com/pm) → Settings → API Keys |
 
+> **Deploying Publicly (BYOK-Only Mode):** Set `ALLOW_SERVER_KEYS=false` in your hosting environment variables so visitors must enter their own API keys in **⚙️ API Key Settings** and cannot consume your quota. Each user's keys are isolated in session RAM via `contextvars`, and chat history stays locally in their own browser with a **🗑️ Clear History** button.
+
 > **Note:** The Alpha Vantage free tier allows 25 requests per day. GPU is recommended for training new models; CPU training can take up to 2 hours.
 
 ### 3. Run
@@ -194,7 +197,7 @@ Gradio will start a local server (e.g., `http://127.0.0.1:7860`). Public sharing
 
 ## Testing & Security
 
-Run the full unit and security test suite (45 tests covering calculators, mocked external APIs, path-traversal/injection guards, feature engineering, no-leakage scaling, and Transformer forward pass):
+Run the full unit and security test suite (covering calculators, mocked external APIs, concurrent BYOK session isolation, path-traversal/injection guards, feature engineering, no-leakage scaling, and Transformer forward pass):
 
 ```bash
 pip install pytest

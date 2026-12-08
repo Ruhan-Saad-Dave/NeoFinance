@@ -93,8 +93,16 @@ class StockDataHandler:
     def fetch_data(self, interval=1):
         """Fetch intraday stock data from Alpha Vantage and save to CSV"""
         try:
-            if not self.api_key:
-                print("ALPHA_API_KEY is not configured.")
+            active_key = self.api_key
+            try:
+                from tools import get_active_alpha_api_key
+
+                active_key = get_active_alpha_api_key()
+            except Exception:
+                pass
+
+            if not active_key:
+                print("ALPHA_API_KEY is not configured for this session.")
                 return None
 
             print(f"Fetching intraday data for {self.ticker} using Alpha Vantage...")
@@ -106,7 +114,7 @@ class StockDataHandler:
                     "symbol": self.ticker,
                     "interval": "1min",
                     "outputsize": "full",
-                    "apikey": self.api_key,
+                    "apikey": active_key,
                 },
                 timeout=15,
             )

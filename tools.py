@@ -6,6 +6,8 @@ import logging
 import os
 import re
 import sys
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Union
 
@@ -25,14 +27,69 @@ ALPHA_API_KEY = os.getenv("ALPHA_API_KEY")
 ALPHA_VANTAGE_BASE_URL = "https://www.alphavantage.co/query"
 REQUEST_TIMEOUT = 15  # seconds
 
-cloudinary.config(
-    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
-    api_key=os.getenv("CLOUDINARY_API_KEY"),
-    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
-    secure=True,
-)
+# Per-request/per-session credentials isolated via ContextVar (never shared across concurrent users)
+_session_credentials: ContextVar[Dict[str, str]] = ContextVar("neofinance_session_credentials", default={})
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+
+
+def allow_server_keys() -> bool:
+    """Return True if server .env keys may be used as fallback when user keys are not provided."""
+    return os.getenv("ALLOW_SERVER_KEYS", "true").strip().lower() == "true"
+
+
+@contextmanager
+def session_credentials(creds: Optional[Dict[str, Optional[str]]]):
+    """Bind per-user API credentials strictly to the current execution context."""
+    cleaned = {
+        k: v.strip()
+        for k, v in (creds or {}).items()
+        if isinstance(v, str) and v.strip()
+    }
+    token = _session_credentials.set(cleaned)
+    try:
+        yield
+    finally:
+        _session_credentials.reset(token)
+
+
+def get_active_alpha_api_key() -> Optional[str]:
+    """Resolve Alpha Vantage API key for the current session without mutating global state."""
+    session_key = _session_credentials.get().get("alpha_api_key")
+    if session_key:
+        return session_key
+    if allow_server_keys():
+        return ALPHA_API_KEY or os.getenv("ALPHA_API_KEY")
+    return None
+
+
+def get_active_cloudinary_credentials() -> Optional[Dict[str, str]]:
+    """Resolve Cloudinary credentials for the current session without mutating global config."""
+    creds = _session_credentials.get()
+    user_cloud = creds.get("cloudinary_cloud_name")
+    user_key = creds.get("cloudinary_api_key")
+    user_secret = creds.get("cloudinary_api_secret")
+    if user_cloud and user_key and user_secret:
+        return {
+            "cloud_name": user_cloud,
+            "api_key": user_key,
+            "api_secret": user_secret,
+            "secure": True,
+        }
+
+    if allow_server_keys():
+        srv_cloud = os.getenv("CLOUDINARY_CLOUD_NAME")
+        srv_key = os.getenv("CLOUDINARY_API_KEY")
+        srv_secret = os.getenv("CLOUDINARY_API_SECRET")
+        if srv_cloud and srv_key and srv_secret:
+            return {
+                "cloud_name": srv_cloud,
+                "api_key": srv_key,
+                "api_secret": srv_secret,
+                "secure": True,
+            }
+
+    return None
 
 # Strict allowlists to prevent path traversal and query-parameter injection
 _TICKER_RE = re.compile(r"^[A-Za-z0-9.\-^=]{1,20}$")
@@ -60,7 +117,7 @@ _VALID_TOPICS = {
 
 
 def _redact_secrets(message: str) -> str:
-    """Mask configured API keys/secrets so they never leak in logs or UI responses."""
+    """Mask configured and session API keys/secrets so they never leak in logs or UI responses."""
     sanitized = str(message)
     for env_var in ("ALPHA_API_KEY", "GEMINI_API_KEY", "CLOUDINARY_API_SECRET", "CLOUDINARY_API_KEY"):
         secret = os.getenv(env_var)
@@ -68,6 +125,9 @@ def _redact_secrets(message: str) -> str:
             sanitized = sanitized.replace(secret, "[REDACTED]")
     if ALPHA_API_KEY:
         sanitized = sanitized.replace(ALPHA_API_KEY, "[REDACTED]")
+    for key_name, secret in _session_credentials.get().items():
+        if secret and key_name != "gemini_model":
+            sanitized = sanitized.replace(secret, "[REDACTED]")
     return sanitized
 
 
@@ -135,9 +195,11 @@ def _safe_model_path(models_dir: str, filename: str) -> str:
 
 def _fetch_alpha_vantage(params: Dict[str, Any]) -> Dict[str, Any]:
     """Perform a parameterized, timeout-bounded Alpha Vantage API call with rate-limit checks."""
-    api_key = ALPHA_API_KEY or os.getenv("ALPHA_API_KEY")
+    api_key = get_active_alpha_api_key()
     if not api_key:
-        raise RuntimeError("Alpha Vantage API key is missing. Please set ALPHA_API_KEY in your .env file.")
+        raise RuntimeError(
+            "Alpha Vantage API key is missing. Open ⚙️ API Key Settings to enter your own Alpha Vantage key."
+        )
 
     query = dict(params)
     query["apikey"] = api_key
@@ -260,13 +322,10 @@ def fetch_stock_history(ticker: str, days: int) -> str:
 
 
 def get_prediction_chart(ticker: str, predictions, current_price: float, volatility: float) -> Optional[str]:
-    """Generate a PNG image of stock price predictions and upload to Cloudinary if configured."""
-    if not (
-        os.getenv("CLOUDINARY_CLOUD_NAME")
-        and os.getenv("CLOUDINARY_API_KEY")
-        and os.getenv("CLOUDINARY_API_SECRET")
-    ):
-        logger.warning("Cloudinary credentials not configured; skipping chart upload.")
+    """Generate a PNG image of stock price predictions and upload to Cloudinary using per-session credentials."""
+    cloud_creds = get_active_cloudinary_credentials()
+    if not cloud_creds:
+        logger.warning("Cloudinary credentials not configured for this session; skipping chart upload.")
         return None
 
     days = np.arange(len(predictions))
@@ -305,7 +364,11 @@ def get_prediction_chart(ticker: str, predictions, current_price: float, volatil
     plt.close(fig)
 
     img_buffer.seek(0)
-    upload_response = cloudinary.uploader.upload(img_buffer, folder="stock_predictions")
+    upload_response = cloudinary.uploader.upload(
+        img_buffer,
+        folder="stock_predictions",
+        **cloud_creds,
+    )
     return upload_response.get("secure_url")
 
 

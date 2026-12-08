@@ -155,9 +155,14 @@ Gradio streams response back to UI
 
 Gemini never sees raw code — it only sees the function **name**, **description**, and **parameter types** declared in each tool's docstring. It decides entirely on its own which tool fits the user's request, what arguments to pass, and whether to chain multiple tool calls.
 
-### Per-Session Chat State
+### Per-Session Isolation & Bring Your Own Key (BYOK)
 
-Each browser tab gets its own isolated Gemini chat session via `gr.State`. This means two users talking simultaneously never share conversation history. A new session is created lazily on the user's first message.
+Each browser tab gets its own isolated Gemini chat session (`gr.State`) and isolated API key state (`user_keys_state`), while chat history is stored locally in the user's own browser via `gr.BrowserState` (`localStorage`) with a one-click **Clear History** button.
+
+When a user supplies their own API keys in **⚙️ API Key Settings**:
+- A fresh Gemini client is created exclusively for that user's session (never shared globally).
+- Alpha Vantage and Cloudinary credentials are bound to each request step using Python's `contextvars.ContextVar` (never mutating `os.environ` or global SDK configs), preventing cross-connection even under concurrent multi-user traffic.
+- For public deployments, set `ALLOW_SERVER_KEYS=false` so visitors must provide their own keys and cannot consume the host's token quota.
 
 ### Voice Input Flow
 

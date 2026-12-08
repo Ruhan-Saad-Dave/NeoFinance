@@ -200,6 +200,70 @@ class TestAlphaVantageTools:
         monkeypatch.delenv("CLOUDINARY_API_SECRET", raising=False)
         assert tools.get_prediction_chart("AAPL", [[100.0], [101.0]], 100.0, 0.2) is None
 
+    def test_byok_only_mode_blocks_server_key_fallback(self, monkeypatch):
+        monkeypatch.setenv("ALLOW_SERVER_KEYS", "false")
+        monkeypatch.setattr(tools, "ALPHA_API_KEY", "HOST_SERVER_KEY")
+        monkeypatch.setenv("ALPHA_API_KEY", "HOST_SERVER_KEY")
+
+        # Without user-provided key, server key must NOT be used
+        assert tools.get_active_alpha_api_key() is None
+        out = tools.currency_exchange("USD", "INR")
+        assert "API Key Settings" in out
+        assert "HOST_SERVER_KEY" not in out
+
+        # With user-provided key in session_credentials, it resolves cleanly
+        with tools.session_credentials({"alpha_api_key": "VISITOR_KEY_999"}):
+            assert tools.get_active_alpha_api_key() == "VISITOR_KEY_999"
+
+    def test_concurrent_users_have_zero_key_cross_connection(self, monkeypatch):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        monkeypatch.setenv("ALLOW_SERVER_KEYS", "false")
+        barrier = threading.Barrier(2)
+        seen_keys = {}
+
+        def fake_get(url, params=None, timeout=None):
+            barrier.wait(timeout=5)  # Force both user threads to overlap
+            seen_keys[params["symbol"]] = params["apikey"]
+            return _mock_json_response({"MarketCapitalization": "1000", "RevenueTTM": "100"})
+
+        def run_user(ticker, key):
+            with tools.session_credentials({"alpha_api_key": key}):
+                return tools.fetch_stock_info(ticker)
+
+        with patch("tools.requests.get", side_effect=fake_get):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                f_a = pool.submit(run_user, "AAPL", "USER_A_ALPHA_KEY")
+                f_b = pool.submit(run_user, "MSFT", "USER_B_ALPHA_KEY")
+                assert "Financial Analysis of AAPL" in f_a.result()
+                assert "Financial Analysis of MSFT" in f_b.result()
+
+        assert seen_keys == {"AAPL": "USER_A_ALPHA_KEY", "MSFT": "USER_B_ALPHA_KEY"}
+        assert tools.get_active_alpha_api_key() is None  # ContextVar reset cleanly
+
+    def test_session_key_redacted_in_errors(self):
+        with tools.session_credentials({"alpha_api_key": "PRIVATE_USER_KEY_777"}):
+            redacted = tools._redact_secrets("Request failed with PRIVATE_USER_KEY_777")
+            assert "PRIVATE_USER_KEY_777" not in redacted
+            assert "[REDACTED]" in redacted
+
+    def test_cloudinary_uses_per_session_credentials(self, monkeypatch):
+        monkeypatch.setenv("ALLOW_SERVER_KEYS", "false")
+        user_creds = {
+            "cloudinary_cloud_name": "user_cloud",
+            "cloudinary_api_key": "user_ckey",
+            "cloudinary_api_secret": "user_csec",
+        }
+        with patch("tools.cloudinary.uploader.upload", return_value={"secure_url": "https://cdn.example/chart.png"}) as mock_up:
+            with tools.session_credentials(user_creds):
+                url = tools.get_prediction_chart("AAPL", [[100.0], [102.0]], 100.0, 0.2)
+                assert url == "https://cdn.example/chart.png"
+                _, kwargs = mock_up.call_args
+                assert kwargs["cloud_name"] == "user_cloud"
+                assert kwargs["api_key"] == "user_ckey"
+                assert kwargs["api_secret"] == "user_csec"
+
 
 class TestYFinanceTools:
     def test_fetch_stock_history_formats_dates(self):
