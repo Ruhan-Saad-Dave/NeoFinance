@@ -6,30 +6,59 @@
             "accuracy": 0.9632471900726786,
             "model_path": "models/AAPL_model.pt"
         },
-        "NKE": {
-            "added_date": "2025-03-31 10:19:01",
-            "last_trained": "2025-03-31 10:26:24",
-            "accuracy": 0.8971930230208599,
-            "model_path": "models/NKE_model.pt"
+        "MSFT": {
+            "added_date": "2025-04-06 09:10:00",
+            "last_trained": "2025-04-06 09:10:00",
+            "accuracy": null,
+            "model_path": "models/MSFT_model.pt"
         },
-        "NVDA": {
-            "added_date": "2025-03-31 10:26:54",
-            "last_trained": "2025-03-31 10:31:37",
-            "accuracy": 0.8922456859142948,
-            "model_path": "models/NVDA_model.pt"
+        "GOOGL": {
+            "added_date": "2025-04-06 09:12:00",
+            "last_trained": "2025-04-06 09:12:00",
+            "accuracy": null,
+            "model_path": "models/GOOGL_model.pt"
+        },
+        "DASH": {
+            "added_date": "2025-04-06 09:14:00",
+            "last_trained": "2025-04-06 09:14:00",
+            "accuracy": null,
+            "model_path": "models/DASH_model.pt"
         },
         "HDFCBANK.NS": {
             "added_date": "2025-04-06 09:17:29",
             "last_trained": "2025-04-06 09:22:19",
             "accuracy": 0.8903105207382951,
             "model_path": "models/HDFCBANK.NS_model.pt"
+        },
+        "HDFCBANK.BO": {
+            "added_date": "2025-04-06 09:25:00",
+            "last_trained": "2025-04-06 09:25:00",
+            "accuracy": null,
+            "model_path": "models/HDFCBANK.BO_model.pt"
+        },
+        "RELIANCE.NS": {
+            "added_date": "2025-04-06 09:28:00",
+            "last_trained": "2025-04-06 09:28:00",
+            "accuracy": null,
+            "model_path": "models/RELIANCE.NS_model.pt"
+        },
+        "TCS.NS": {
+            "added_date": "2025-04-06 09:30:00",
+            "last_trained": "2025-04-06 09:30:00",
+            "accuracy": null,
+            "model_path": "models/TCS.NS_model.pt"
+        },
+        "TATAMOTORS.BO": {
+            "added_date": "2025-04-06 09:32:00",
+            "last_trained": "2025-04-06 09:32:00",
+            "accuracy": null,
+            "model_path": "models/TATAMOTORS.BO_model.pt"
         }
     },
     "transformer_config": {
         "d_model": 128,
         "nhead": 8,
         "num_encoder_layers": 4,
-        "num_decoder_layers": 4,
         "dim_feedforward": 256,
         "dropout": 0.2,
         "batch_size": 32,

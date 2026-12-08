@@ -1,33 +1,35 @@
-#%%writefile stock_prediction_transformer_intraday.py
-# stock_prediction_transformer.py
+"""Custom PyTorch Transformer for 1-minute intraday stock price forecasting."""
+
+import datetime
+import json
+import os
+import re
+import shutil
+
+import gradio as gr
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import requests
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import Dataset, DataLoader
-from sklearn.preprocessing import MinMaxScaler
-from sklearn.metrics import mean_squared_error, mean_absolute_error
-import datetime
-import json
-import os
-import gradio as gr
-import matplotlib.pyplot as plt
-from tqdm import tqdm
-import shutil
 from dotenv import load_dotenv
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.preprocessing import MinMaxScaler
+from torch.utils.data import DataLoader, Dataset
+from tqdm import tqdm
+
 load_dotenv()
 ALPHA_API_KEY = os.getenv("ALPHA_API_KEY")
 
-# Define constants
+# Configuration & runtime constants
 CONFIG_PATH = "config.json"
 MODELS_DIR = "models"
 DATA_DIR = "data"
 DEFAULT_HISTORY_POINTS = 30  # Number of price points to use for prediction
 DEFAULT_SEQ_LEN = 60  # Sequence length for transformer input
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-print("cuda" if torch.cuda.is_available() else "cpu")
 # Initialize or load configuration
 def init_config():
     if os.path.exists(CONFIG_PATH):
@@ -40,7 +42,6 @@ def init_config():
                 "d_model": 128,
                 "nhead": 8,
                 "num_encoder_layers": 4,
-                "num_decoder_layers": 4,
                 "dim_feedforward": 256,
                 "dropout": 0.2,
                 "batch_size": 32,
@@ -57,27 +58,58 @@ def save_config(config):
     with open(CONFIG_PATH, 'w') as f:
         json.dump(config, f, indent=4)
 
+_SAFE_TICKER_RE = re.compile(r"^[A-Za-z0-9.\-^=]{1,20}$")
+
+
+def _validate_ticker_symbol(ticker: str) -> str:
+    """Validate ticker symbols to prevent filesystem path traversal."""
+    if not isinstance(ticker, str):
+        raise ValueError("Ticker must be a string.")
+    cleaned = ticker.strip().upper()
+    if not cleaned or ".." in cleaned or not _SAFE_TICKER_RE.match(cleaned):
+        raise ValueError(f"Invalid ticker symbol: '{ticker}'.")
+    return cleaned
+
+
+def _resolve_safe_path(base_dir: str, relative_path: str) -> str:
+    """Resolve a path and verify it stays strictly within base_dir."""
+    base_abs = os.path.abspath(base_dir)
+    target_abs = os.path.abspath(os.path.normpath(relative_path.replace("\\", "/")))
+    if os.path.commonpath([base_abs, target_abs]) != base_abs:
+        raise ValueError(f"Unsafe path outside '{base_dir}': '{relative_path}'.")
+    return target_abs
+
+
 # Stock data handling class
 class StockDataHandler:
     def __init__(self, ticker):
-        self.ticker = ticker
-        self.data_path = os.path.join("data", f"{ticker}_intraday.csv")
+        self.ticker = _validate_ticker_symbol(ticker)
+        self.data_path = _resolve_safe_path(DATA_DIR, os.path.join(DATA_DIR, f"{self.ticker}_intraday.csv"))
         self.api_key = ALPHA_API_KEY
         # Ensure 'data' directory exists
-        os.makedirs("data", exist_ok=True)
+        os.makedirs(DATA_DIR, exist_ok=True)
         self.scaler = MinMaxScaler(feature_range=(0, 1))
 
     def fetch_data(self, interval=1):
         """Fetch intraday stock data from Alpha Vantage and save to CSV"""
         try:
+            if not self.api_key:
+                print("ALPHA_API_KEY is not configured.")
+                return None
+
             print(f"Fetching intraday data for {self.ticker} using Alpha Vantage...")
 
-            url = (
-                f'https://www.alphavantage.co/query?function=TIME_SERIES_INTRADAY'
-                f'&symbol={self.ticker}&interval=1min&outputsize=full&apikey={ALPHA_API_KEY}'
+            response = requests.get(
+                "https://www.alphavantage.co/query",
+                params={
+                    "function": "TIME_SERIES_INTRADAY",
+                    "symbol": self.ticker,
+                    "interval": "1min",
+                    "outputsize": "full",
+                    "apikey": self.api_key,
+                },
+                timeout=15,
             )
-
-            response = requests.get(url)
             response.raise_for_status()
 
             data = response.json()
@@ -224,13 +256,16 @@ class StockDataHandler:
             print(f"Total data points available: {len(df)}")
             print(f"Required sequence length: {seq_len}")
 
-            # Scale the returns data and additional features
+            # Fit scaler on training split only to avoid look-ahead leakage
             feature_columns = ['Returns', 'MA_10', 'MA_30', 'MACD', 'RSI', 'Volatility_10', 'Volatility_30']
-            scaled_data = self.scaler.fit_transform(df[feature_columns])
-
-            if len(scaled_data) <= seq_len:
+            values = df[feature_columns].values
+            if len(values) <= seq_len:
                 print(f"Not enough data points for {self.ticker}")
                 return None, None, None
+
+            split_idx = max(int(len(values) * train_split), seq_len)
+            self.scaler.fit(values[:split_idx])
+            scaled_data = self.scaler.transform(values)
 
             # Create sequences
             x, y = [], []
@@ -267,7 +302,7 @@ class StockDataset(Dataset):
 
 # Transformer Model for Stock Price Prediction
 class StockTransformer(nn.Module):
-    def __init__(self, d_model, nhead, num_encoder_layers, num_decoder_layers,
+    def __init__(self, d_model, nhead, num_encoder_layers,
                  dim_feedforward, dropout, seq_len, input_dim):
         super(StockTransformer, self).__init__()
 
@@ -326,7 +361,6 @@ class ModelTrainer:
             d_model=cfg["d_model"],
             nhead=cfg["nhead"],
             num_encoder_layers=cfg["num_encoder_layers"],
-            num_decoder_layers=cfg["num_decoder_layers"],
             dim_feedforward=cfg["dim_feedforward"],
             dropout=cfg["dropout"],
             seq_len=seq_len,
@@ -337,21 +371,22 @@ class ModelTrainer:
         return self.model
 
     def save_model(self, path):
-        """Save model to disk"""
-        print("Current Working Directory:", os.getcwd())  # Check where it's running
-        
+        """Save model and optimizer state dicts safely inside MODELS_DIR."""
+        normalized_path = _resolve_safe_path(MODELS_DIR, path)
+        os.makedirs(os.path.dirname(normalized_path) or ".", exist_ok=True)
         torch.save({
             'model_state_dict': self.model.state_dict(),
             'optimizer_state_dict': self.optimizer.state_dict(),
-        }, path)
+        }, normalized_path)
 
     def load_model(self, path, seq_len=DEFAULT_SEQ_LEN):
-        """Load model from disk"""
-        if not os.path.exists(path):
+        """Load model checkpoint safely from MODELS_DIR, falling back to a fresh model if missing."""
+        normalized_path = _resolve_safe_path(MODELS_DIR, path)
+        if not os.path.exists(normalized_path):
             return self.create_model(seq_len)
 
         self.create_model(seq_len)
-        checkpoint = torch.load(path, weights_only=True)
+        checkpoint = torch.load(normalized_path, map_location=DEVICE, weights_only=True)
         self.model.load_state_dict(checkpoint['model_state_dict'])
         self.optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
         return self.model
@@ -438,9 +473,8 @@ class ModelTrainer:
                     next_return_full = np.zeros((1, 7))  # 1 sample, 7 features
                     next_return_full[0, 0] = next_return.item()  # Use .item() to extract the scalar value
 
-                    # Inverse transform the return using a DataFrame
-                    next_return_df = pd.DataFrame(next_return_full, columns=['Returns', 'MA_10', 'MA_30', 'MACD', 'RSI', 'Volatility_10', 'Volatility_30'])
-                    next_return = scaler.inverse_transform(next_return_df)[0][0]
+                    # Inverse transform the predicted return
+                    next_return = scaler.inverse_transform(next_return_full)[0][0]
 
                 # Convert return to price
                 next_price = current_price * (1 + next_return)
@@ -450,8 +484,8 @@ class ModelTrainer:
                 # Update sequence for next prediction
                 # Normalize the return for the next prediction
                 if scaler:
-                    normalized_return_df = pd.DataFrame([[next_return] + [0] * 6], columns=['Returns', 'MA_10', 'MA_30', 'MACD', 'RSI', 'Volatility_10', 'Volatility_30'])
-                    normalized_return = scaler.transform(normalized_return_df)[0]
+                    normalized_return_arr = np.array([[next_return] + [0.0] * 6])
+                    normalized_return = scaler.transform(normalized_return_arr)[0]
                 else:
                     normalized_return = next_return
 
@@ -480,12 +514,12 @@ class StockManager:
         if data is None or data.empty:
             return f"Failed to fetch data for {ticker}."
 
-        # Add stock to config
+        # Add stock to config with POSIX-style relative path for cross-platform compatibility
         self.config["stocks"][ticker] = {
             "added_date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "last_trained": None,
             "accuracy": None,
-            "model_path": os.path.join(MODELS_DIR, f"{ticker}_model_intraday.pt")
+            "model_path": f"{MODELS_DIR}/{ticker}_model_intraday.pt"
         }
         save_config(self.config)
 
@@ -622,8 +656,7 @@ class StockManager:
         last_returns_full[:, 0] = last_returns.flatten()  # Fill the first column with returns
 
         # Scale the last returns with the scaler
-        last_returns_df = pd.DataFrame(last_returns_full, columns=['Returns', 'MA_10', 'MA_30', 'MACD', 'RSI', 'Volatility_10', 'Volatility_30'])
-        scaled_returns = scaler.transform(last_returns_df)
+        scaled_returns = scaler.transform(last_returns_full)
 
         # Calculate historical volatility
         historical_volatility = returns.std() * np.sqrt(252)  # Annualized volatility

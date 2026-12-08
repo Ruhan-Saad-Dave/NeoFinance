@@ -50,7 +50,7 @@ Rather than feeding raw closing prices into the model, 7 derived features are co
 
 Using `Returns` (percentage changes) rather than raw prices makes the input **stationary** — the model is not thrown off by stocks that trade at very different absolute price levels (e.g. `NVDA` at $900 vs a stock at $10).
 
-All 7 features are normalised to `[0, 1]` using a `MinMaxScaler` fitted on the training set. The fitted scaler is stored and reused at inference time.
+All 7 features are normalised to `[0, 1]` using a `MinMaxScaler` fitted strictly on the training split inside `prepare_data()` to prevent look-ahead leakage, then applied to the test and inference sequences.
 
 ---
 
@@ -221,7 +221,9 @@ This is a normalised error metric. An accuracy of `0.96` means the RMSE is 4% of
 
 ---
 
-## 9. Pre-trained Model Accuracies
+## 9. Evaluation Benchmarks & Pre-trained Models
+
+Recorded test accuracies from hackathon training runs (80/20 chronological split):
 
 | Ticker | Exchange | Accuracy |
 |--------|----------|----------|
@@ -230,7 +232,7 @@ This is a normalised error metric. An accuracy of `0.96` means the RMSE is 4% of
 | `NVDA` | NASDAQ | 89.2% |
 | `HDFCBANK.NS` | NSE India | 89.0% |
 
-For any other ticker, a new model is trained automatically on first prediction request.
+Pre-trained `.pt` checkpoints bundled in `models/` (and registered in `config.json`): `AAPL`, `MSFT`, `GOOGL`, `DASH`, `HDFCBANK.NS`, `HDFCBANK.BO`, `RELIANCE.NS`, `TCS.NS`, and `TATAMOTORS.BO`. For any other ticker, a new model is trained automatically on first prediction request.
 
 ---
 

@@ -36,10 +36,10 @@ Returns a financial analysis of a company — market capitalisation, annual reve
 
 **Data source:** Alpha Vantage `OVERVIEW` endpoint.
 
-**Ticker format:**
+**Ticker format (Alpha Vantage):**
 - US stocks: standard symbol — `AAPL`, `MSFT`
 - Indian NSE: append `.NS` — `RELIANCE.NS`
-- Indian BSE: append `.BO` — `HDFCBANK.BO`
+- Indian BSE: append `.BSE` — `HDFCBANK.BSE`
 
 **Sample output:**
 ```
@@ -56,7 +56,7 @@ Returns the daily closing price of a stock for the past `days` calendar days.
 
 **Data source:** Yahoo Finance.
 
-**Ticker format:** Same as above; additionally `.L` for London Stock Exchange.
+**Ticker format (Yahoo Finance):** US standard (`AAPL`, `MSFT`), Indian NSE (`.NS`), Indian BSE (`.BO`), London Stock Exchange (`.L`).
 
 **Sample output:**
 ```
@@ -122,11 +122,9 @@ Returns the current real-time exchange rate between two currencies. Works for bo
 
 ### `currency_exchange_daily(from_name: str, to_name: str, days: int)`
 
-Returns the daily exchange rate between two fiat currencies for the past 7 available trading days.
+Returns the daily exchange rate between two fiat currencies for the past `days` available trading days (up to 365).
 
 **Data source:** Alpha Vantage `FX_DAILY`.
-
-> Note: the `days` parameter is accepted but Alpha Vantage always returns up to 7 daily records regardless.
 
 ---
 
@@ -140,7 +138,7 @@ Functionally identical to `currency_exchange` — the two tools exist separately
 
 ### `digital_currency_daily(from_name: str, to_name: str, days: int)`
 
-Returns historical daily prices for a cryptocurrency in a given fiat currency for the past 7 days.
+Returns historical daily prices for a cryptocurrency in a given fiat currency for the past `days` available days (up to 365).
 
 **Data source:** Alpha Vantage `DIGITAL_CURRENCY_DAILY`.
 

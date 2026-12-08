@@ -2,6 +2,7 @@
 
 | Document | Contents |
 |----------|----------|
-| [docs/system_overview.md](docs/system_overview.md) | What the project is, setup & installation, API keys, how the agentic loop works |
-| [docs/tools.md](docs/tools.md) | Every Gemini tool explained — what it does, parameters, data source, output format |
-| [docs/transformer_architecture.md](docs/transformer_architecture.md) | Input features, model layers, training, inference, long-term prediction adjustment, class reference |
+| [docs/system_overview.md](docs/system_overview.md) | System architecture, setup & installation, API keys, and the Gemini agentic loop |
+| [docs/tools.md](docs/tools.md) | Complete reference for all 15 Gemini-callable tools — parameters, data sources, and outputs |
+| [docs/transformer_architecture.md](docs/transformer_architecture.md) | Feature engineering, Transformer encoder design, training, inference, and long-horizon uncertainty modelling |
+

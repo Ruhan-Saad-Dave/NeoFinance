@@ -6,9 +6,10 @@
 
 *Built in 24 hours at a hackathon*
 
+[![CI](https://github.com/Ruhan-Saad-Dave/NeoFinance/actions/workflows/ci.yml/badge.svg)](https://github.com/Ruhan-Saad-Dave/NeoFinance/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Custom%20Transformer-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
-![Gemini](https://img.shields.io/badge/Gemini%201.5%20Pro-Function%20Calling-4285F4?style=for-the-badge&logo=google&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini%202.5%20Flash-Function%20Calling-4285F4?style=for-the-badge&logo=google&logoColor=white)
 ![Gradio](https://img.shields.io/badge/Gradio-Web%20UI-FF7C00?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)
 
@@ -24,14 +25,24 @@ The system integrates a **custom-built PyTorch Transformer** for multi-step stoc
 
 ---
 
+## Preview
+
+### Gradio Chat & Voice Interface
+![NeoFinance Gradio Chat and Voice Interface](docs/assets/gradio_chat_demo.png)
+
+### Custom Transformer Multi-Day Forecast (`GOOGL`)
+![GOOGL 14-Day Custom Transformer Forecast](docs/assets/googl_forecast_demo.png)
+
+---
+
 ## Agentic Architecture
 
-The core of NeoFinance is a **function-calling agentic loop** powered by Google Gemini 1.5 Pro. Fifteen Python tools — covering stock data, ML predictions, forex, crypto, loans, news sentiment, and more — are exposed to the LLM as callable functions. Gemini reads their names, descriptions, and type signatures, then decides autonomously which tool to call, with what arguments, and whether to chain multiple calls together.
+The core of NeoFinance is a **function-calling agentic loop** powered by Google Gemini (defaulting to `gemini-2.5-flash`, configurable via `GEMINI_MODEL`). Fifteen Python tools — covering stock data, ML predictions, forex, crypto, loans, news sentiment, and more — are exposed to the LLM as callable functions. Gemini reads their names, descriptions, and type signatures, then decides autonomously which tool to call, with what arguments, and whether to chain multiple calls together.
 
 ```mermaid
 flowchart TD
     A["User Input (Text or Voice via Whisper)"] --> B["Gradio Web UI (Per-Session State)"]
-    B --> C["Gemini 1.5 Pro (Reads 15 Tool Schemas)"]
+    B --> C["Google Gemini (Reads 15 Tool Schemas)"]
     C -->|"Selects tool(s) & arguments"| D["Python Tool Execution (tools.py)"]
     D --> E["Market Data APIs (Yahoo Finance & Alpha Vantage)"]
     D --> F["Custom PyTorch Transformer (Daily & Intraday)"]
@@ -61,7 +72,7 @@ Rather than using raw prices, the model is trained on **7 derived financial feat
 | RSI (14-period) | Relative Strength Index — overbought / oversold signal |
 | Volatility-10 / Volatility-30 | Rolling annualised volatility — market risk signal |
 
-All features are normalised to [0, 1] using a fitted MinMaxScaler stored alongside each model.
+All features are normalised to [0, 1] using a `MinMaxScaler` fitted on the training split to avoid look-ahead leakage.
 
 ![NeoFinance Transformer Feature Pipeline for AAPL](docs/assets/feature_engineering_aapl.png)
 
@@ -117,7 +128,7 @@ Pre-trained checkpoints included in `models/`: `AAPL`, `MSFT`, `GOOGL`, `DASH`, 
 
 | Layer | Technology |
 |-------|-----------|
-| LLM & Agentic Orchestration | Google Gemini 1.5 Pro via `google-genai` SDK |
+| LLM & Agentic Orchestration | Google Gemini (`gemini-2.5-flash`, configurable via `GEMINI_MODEL`) via `google-genai` SDK |
 | ML Framework | PyTorch — custom Transformer architecture |
 | Feature Engineering | pandas, NumPy, scikit-learn (MinMaxScaler) |
 | Speech Recognition | Hugging Face Transformers — OpenAI Whisper (whisper-small) |
@@ -161,7 +172,7 @@ CLOUDINARY_API_SECRET="..."
 
 | Key | Where to get it |
 |-----|----------------|
-| `GEMINI_API_KEY` | [Google AI Studio](https://makersuite.google.com/app/apikey) |
+| `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/app/apikey) |
 | `ALPHA_API_KEY` | [Alpha Vantage](https://www.alphavantage.co/support/#api-key) — free tier available |
 | Cloudinary keys | [Cloudinary Console](https://console.cloudinary.com/pm) → Settings → API Keys |
 
@@ -177,7 +188,23 @@ python app.py
 python3 app.py
 ```
 
-Gradio will print a local URL and a temporary public share link.
+Gradio will start a local server (e.g., `http://127.0.0.1:7860`). Public sharing is disabled by default for security; set `GRADIO_SHARE=true` in `.env` to opt in.
+
+---
+
+## Testing & Security
+
+Run the full unit and security test suite (45 tests covering calculators, mocked external APIs, path-traversal/injection guards, feature engineering, no-leakage scaling, and Transformer forward pass):
+
+```bash
+pip install pytest
+pytest -v
+```
+
+Security highlights (full details in [SECURITY.md](SECURITY.md)):
+- **Secret protection:** API keys are loaded from `.env` (gitignored), passed via parameterized `requests` `params` (never URL string interpolation), and redacted from error messages/logs.
+- **Input & filesystem validation:** Strict regex allowlists and bounds on tickers, currency codes, topics, prompt length, and audio duration; `os.path.commonpath` prevents directory traversal.
+- **Safe model loading & private UI:** PyTorch checkpoints load with `weights_only=True` and Gradio runs localhost-only unless `GRADIO_SHARE=true` is explicitly set.
 
 ---
 
@@ -186,12 +213,16 @@ Gradio will print a local URL and a temporary public share link.
 ```
 NeoFinance/
 ├── app.py                                   # Gradio chat UI, Whisper STT, Gemini agentic loop
-├── tools.py                                 # 15 Gemini-callable financial tools & chart uploader
+├── tools.py                                 # 15 Gemini-callable financial tools & security guards
 ├── stock_prediction_transformer.py          # Custom PyTorch daily forecasting Transformer
 ├── stock_prediction_transformer_intraday.py # Custom PyTorch intraday (1-min) Transformer
 ├── config.json                              # Model hyperparameters & tracked evaluation metrics
-├── .env.example                             # Template for required API keys
+├── pytest.ini                               # Pytest configuration
+├── .env.example                             # Template for required API keys & runtime flags
+├── SECURITY.md                              # Security architecture & vulnerability reporting
 ├── LICENSE                                  # MIT License
+├── .github/workflows/ci.yml                 # GitHub Actions CI (syntax check + pytest)
+├── tests/                                   # Unit & security test suite (tools, transformer, app)
 ├── models/                                  # Pre-trained PyTorch model checkpoints (.pt)
 ├── data/                                    # Cached historical market datasets (.csv)
 └── docs/                                    # Technical documentation & visuals

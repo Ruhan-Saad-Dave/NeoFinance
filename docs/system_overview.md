@@ -22,7 +22,7 @@ This design pattern — where the LLM drives which tools to use and when — is 
 | Component | Role |
 |-----------|------|
 | Gradio | Web UI — chat interface and microphone input |
-| Google Gemini 1.5 Pro | LLM that understands requests and calls tools |
+| Google Gemini (`gemini-2.5-flash`) | LLM that understands requests and calls tools (configurable via `GEMINI_MODEL`) |
 | `tools.py` | 15 Python functions exposed as tools to Gemini |
 | `stock_prediction_transformer.py` | PyTorch transformer for daily stock prediction |
 | `stock_prediction_transformer_intraday.py` | PyTorch transformer for intraday prediction |
@@ -75,7 +75,7 @@ Where to get each key:
 
 | Key | Source |
 |-----|--------|
-| `GEMINI_API_KEY` | [Google AI Studio](https://makersuite.google.com/app/apikey) |
+| `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/app/apikey) |
 | `ALPHA_API_KEY` | [Alpha Vantage](https://www.alphavantage.co/support/#api-key) — free tier: 25 requests/day |
 | Cloudinary keys | [Cloudinary Console](https://console.cloudinary.com/pm) → Settings → API Keys |
 
@@ -89,7 +89,7 @@ python app.py
 python3 app.py
 ```
 
-Gradio will print a local URL (e.g. `http://127.0.0.1:7860`) and a temporary public share URL. Open either in a browser to use the chat interface.
+Gradio will start a local server (e.g. `http://127.0.0.1:7860`). Public share links are disabled by default for security (`GRADIO_SHARE=false`); set `GRADIO_SHARE=true` in `.env` if you explicitly want a temporary public URL.
 
 ### Pre-trained Models
 
@@ -134,7 +134,7 @@ User message
  Gradio UI
      │
      ▼
-Gemini 1.5 Pro
+Google Gemini (`GEMINI_MODEL`)
   (reads message + tool schemas)
      │
      ├─ If answer needs data ──► Selects tool(s) to call
