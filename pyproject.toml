@@ -1,0 +1,11 @@
+[project]
+name = "neofinance"
+version = "1.0.0"
+description = "Agentic AI financial assistant with Gemini function calling, custom PyTorch stock-forecasting Transformers, Whisper voice input, and BYOK session isolation."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

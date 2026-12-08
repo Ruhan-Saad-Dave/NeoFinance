@@ -9,7 +9,7 @@ import numpy as np
 from dotenv import load_dotenv
 from google.genai import client, errors, types
 
-from tools import (
+from neofinance.tools import (
     _redact_secrets,
     allow_server_keys,
     calculation,

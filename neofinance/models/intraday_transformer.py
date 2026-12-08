@@ -95,7 +95,7 @@ class StockDataHandler:
         try:
             active_key = self.api_key
             try:
-                from tools import get_active_alpha_api_key
+                from neofinance.tools import get_active_alpha_api_key
 
                 active_key = get_active_alpha_api_key()
             except Exception:

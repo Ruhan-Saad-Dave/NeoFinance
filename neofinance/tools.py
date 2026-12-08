@@ -5,7 +5,6 @@ import json
 import logging
 import os
 import re
-import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
@@ -29,8 +28,6 @@ REQUEST_TIMEOUT = 15  # seconds
 
 # Per-request/per-session credentials isolated via ContextVar (never shared across concurrent users)
 _session_credentials: ContextVar[Dict[str, str]] = ContextVar("neofinance_session_credentials", default={})
-
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 
 def allow_server_keys() -> bool:
@@ -387,7 +384,7 @@ def predict_stock_price(ticker: str, days: int) -> str:
         ticker = _validate_ticker(ticker)
         days = _validate_positive_int(days, "days", max_value=365)
 
-        from stock_prediction_transformer import StockManager
+        from neofinance.models.daily_transformer import StockManager
 
         stock_manager = StockManager()
 
@@ -901,7 +898,7 @@ def predict_stock_intraday_price(ticker: str, mins: int) -> str:
         ticker = _validate_ticker(ticker)
         mins = _validate_positive_int(mins, "mins", max_value=390)
 
-        from stock_prediction_transformer_intraday import StockManager
+        from neofinance.models.intraday_transformer import StockManager
 
         stock_manager = StockManager()
 

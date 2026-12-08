@@ -1,8 +1,10 @@
 # Tool Reference
 
-All tools are defined in `tools.py` and registered with Gemini in `app.py`. Gemini reads each function's name, docstring, and type annotations to understand what each tool does and when to call it.
+All 15 tools are implemented in [`neofinance/tools.py`](../neofinance/tools.py) and registered with Gemini in [`app.py`](../app.py). Gemini reads each function's name, docstring, and type annotations to decide which tool(s) to call at runtime.
 
-For how these tools fit into the broader system, see [system_overview.md](system_overview.md).
+Every tool validates inputs against strict allowlists (`_validate_ticker`, `_validate_currency`, `_validate_topic`, `_validate_positive_int`), executes Alpha Vantage requests via parameterized `requests.get(..., timeout=15)` calls using per-session `contextvars` credentials, and redacts API keys from error messages.
+
+For setup, BYOK isolation, and system architecture, see [README.md](../README.md) and [SECURITY.md](../SECURITY.md).
 
 ---
 

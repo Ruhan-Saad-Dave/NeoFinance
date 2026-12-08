@@ -1,11 +1,11 @@
 # Transformer Model Architecture
 
-NeoFinance uses two custom-built PyTorch transformer models for stock price prediction:
+NeoFinance includes two custom-built PyTorch Transformer modules for stock price forecasting:
 
 | File | Purpose | Training data |
 |------|---------|---------------|
-| `stock_prediction_transformer.py` | Daily price prediction | Yahoo Finance daily OHLCV |
-| `stock_prediction_transformer_intraday.py` | Intraday price prediction | Alpha Vantage 1-minute OHLCV |
+| [`neofinance/models/daily_transformer.py`](../neofinance/models/daily_transformer.py) | Daily multi-step price prediction | Yahoo Finance daily OHLCV |
+| [`neofinance/models/intraday_transformer.py`](../neofinance/models/intraday_transformer.py) | Intraday (1-min) price prediction | Alpha Vantage 1-minute OHLCV |
 
 Both share the same architecture. Only the data source and trained weights differ.
 

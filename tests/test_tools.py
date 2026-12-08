@@ -1,4 +1,4 @@
-"""Unit and security tests for financial tools in tools.py."""
+"""Unit and security tests for financial tools in neofinance/tools.py."""
 
 import json
 import math
@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
-import tools
+from neofinance import tools
 
 
 # ---------------------------------------------------------------------------
@@ -126,7 +126,7 @@ class TestAlphaVantageTools:
     def test_fetch_stock_info_handles_none_strings(self, monkeypatch):
         monkeypatch.setattr(tools, "ALPHA_API_KEY", "TEST_KEY")
         payload = {"MarketCapitalization": "3000000000000", "RevenueTTM": "None"}
-        with patch("tools.requests.get", return_value=_mock_json_response(payload)) as mock_get:
+        with patch("neofinance.tools.requests.get", return_value=_mock_json_response(payload)) as mock_get:
             out = tools.fetch_stock_info("AAPL")
             assert "Financial Analysis of AAPL" in out
             assert "$3,000,000,000,000" in out
@@ -139,7 +139,7 @@ class TestAlphaVantageTools:
     def test_alpha_vantage_rate_limit_handled_gracefully(self, monkeypatch):
         monkeypatch.setattr(tools, "ALPHA_API_KEY", "SECRET_ALPHA_KEY")
         payload = {"Information": "Thank you for using Alpha Vantage! API rate limit reached."}
-        with patch("tools.requests.get", return_value=_mock_json_response(payload)):
+        with patch("neofinance.tools.requests.get", return_value=_mock_json_response(payload)):
             out = tools.currency_exchange("USD", "INR")
             assert "rate limit" in out.lower() or "notice" in out.lower()
             assert "SECRET_ALPHA_KEY" not in out
@@ -148,7 +148,7 @@ class TestAlphaVantageTools:
         monkeypatch.setattr(tools, "ALPHA_API_KEY", "TEST_KEY")
         series = {f"2026-01-{d:02d}": {"4. close": "1.10"} for d in range(1, 15)}
         payload = {"Time Series FX (Daily)": series}
-        with patch("tools.requests.get", return_value=_mock_json_response(payload)):
+        with patch("neofinance.tools.requests.get", return_value=_mock_json_response(payload)):
             out = json.loads(tools.currency_exchange_daily("EUR", "USD", days=3))
             assert len(out) == 3
             assert list(out.keys()) == ["2026-01-14", "2026-01-13", "2026-01-12"]
@@ -157,7 +157,7 @@ class TestAlphaVantageTools:
         monkeypatch.setattr(tools, "ALPHA_API_KEY", "TEST_KEY")
         series = {f"2026-02-{d:02d}": {"4a. close (USD)": "65000"} for d in range(1, 12)}
         payload = {"Time Series (Digital Currency Daily)": series}
-        with patch("tools.requests.get", return_value=_mock_json_response(payload)):
+        with patch("neofinance.tools.requests.get", return_value=_mock_json_response(payload)):
             out = json.loads(tools.digital_currency_daily("BTC", "USD", days=4))
             assert len(out) == 4
 
@@ -176,7 +176,7 @@ class TestAlphaVantageTools:
                 }
             ]
         }
-        with patch("tools.requests.get", return_value=_mock_json_response(payload)):
+        with patch("neofinance.tools.requests.get", return_value=_mock_json_response(payload)):
             out = json.loads(tools.get_news_sentiment("AAPL", "technology"))
             assert len(out) == 1
             assert out[0]["published"] == "N/A"
@@ -190,7 +190,7 @@ class TestAlphaVantageTools:
                 "2026-03-01 10:00:00": {"1. open": "98", "2. high": "99", "3. low": "97", "4. close": "98.5", "5. volume": "300"},
             }
         }
-        with patch("tools.requests.get", return_value=_mock_json_response(payload)):
+        with patch("neofinance.tools.requests.get", return_value=_mock_json_response(payload)):
             out = json.loads(tools.get_intraday_stock("AAPL", mins=2))
             assert len(out) == 2
 
@@ -232,7 +232,7 @@ class TestAlphaVantageTools:
             with tools.session_credentials({"alpha_api_key": key}):
                 return tools.fetch_stock_info(ticker)
 
-        with patch("tools.requests.get", side_effect=fake_get):
+        with patch("neofinance.tools.requests.get", side_effect=fake_get):
             with ThreadPoolExecutor(max_workers=2) as pool:
                 f_a = pool.submit(run_user, "AAPL", "USER_A_ALPHA_KEY")
                 f_b = pool.submit(run_user, "MSFT", "USER_B_ALPHA_KEY")
@@ -255,7 +255,7 @@ class TestAlphaVantageTools:
             "cloudinary_api_key": "user_ckey",
             "cloudinary_api_secret": "user_csec",
         }
-        with patch("tools.cloudinary.uploader.upload", return_value={"secure_url": "https://cdn.example/chart.png"}) as mock_up:
+        with patch("neofinance.tools.cloudinary.uploader.upload", return_value={"secure_url": "https://cdn.example/chart.png"}) as mock_up:
             with tools.session_credentials(user_creds):
                 url = tools.get_prediction_chart("AAPL", [[100.0], [102.0]], 100.0, 0.2)
                 assert url == "https://cdn.example/chart.png"
@@ -275,7 +275,7 @@ class TestYFinanceTools:
         mock_ticker = MagicMock()
         mock_ticker.history.return_value = df
 
-        with patch("tools.yf.Ticker", return_value=mock_ticker):
+        with patch("neofinance.tools.yf.Ticker", return_value=mock_ticker):
             out = tools.fetch_stock_history("AAPL", 2)
             assert "2026-01-02" in out
             assert "$170.12" in out
@@ -289,7 +289,7 @@ class TestYFinanceTools:
         mock_ticker = MagicMock()
         mock_ticker.history.return_value = df
 
-        with patch("tools.yf.Ticker", return_value=mock_ticker):
+        with patch("neofinance.tools.yf.Ticker", return_value=mock_ticker):
             out = tools.fetch_commodity_history("GC=F", 1)
             assert isinstance(out, list)
             assert out[0]["Date"] == "2026-01-02"

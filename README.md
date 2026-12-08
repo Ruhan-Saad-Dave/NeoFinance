@@ -41,18 +41,18 @@ The core of NeoFinance is a **function-calling agentic loop** powered by Google 
 
 ```mermaid
 flowchart TD
-    A["User Input (Text or Voice via Whisper)"] --> B["Gradio Web UI (Per-Session State)"]
+    A["User Input (Text or Voice via Whisper)"] --> B["Gradio Web UI (Per-Session BYOK + BrowserState History)"]
     B --> C["Google Gemini (Reads 15 Tool Schemas)"]
-    C -->|"Selects tool(s) & arguments"| D["Python Tool Execution (tools.py)"]
+    C -->|"Selects tool(s) & arguments"| D["neofinance/tools.py (ContextVar-Isolated Credentials)"]
     D --> E["Market Data APIs (Yahoo Finance & Alpha Vantage)"]
-    D --> F["Custom PyTorch Transformer (Daily & Intraday)"]
+    D --> F["Custom PyTorch Transformer (neofinance/models/)"]
     D --> G["Financial Calculators (Loans & Mortgages)"]
     F --> H["Matplotlib Chart → Cloudinary"]
     E & H & G --> C
     C -->|"Synthesised response + tables + chart"| B
 ```
 
-Each user session maintains its own isolated Gemini chat context, ensuring conversation history is never shared across concurrent users.
+Each user session maintains its own isolated Gemini client (`gr.State`), per-request credentials (`contextvars.ContextVar`), and browser-local chat history (`gr.BrowserState`), ensuring zero cross-user data or key leakage under concurrent traffic.
 
 ---
 
@@ -215,35 +215,40 @@ Security highlights (full details in [SECURITY.md](SECURITY.md)):
 
 ```
 NeoFinance/
-├── app.py                                   # Gradio chat UI, Whisper STT, Gemini agentic loop
-├── tools.py                                 # 15 Gemini-callable financial tools & security guards
-├── stock_prediction_transformer.py          # Custom PyTorch daily forecasting Transformer
-├── stock_prediction_transformer_intraday.py # Custom PyTorch intraday (1-min) Transformer
-├── config.json                              # Model hyperparameters & tracked evaluation metrics
-├── pytest.ini                               # Pytest configuration
-├── .env.example                             # Template for required API keys & runtime flags
-├── SECURITY.md                              # Security architecture & vulnerability reporting
-├── LICENSE                                  # MIT License
-├── .github/workflows/ci.yml                 # GitHub Actions CI (syntax check + pytest)
-├── tests/                                   # Unit & security test suite (tools, transformer, app)
-├── models/                                  # Pre-trained PyTorch model checkpoints (.pt)
-├── data/                                    # Cached historical market datasets (.csv)
-└── docs/                                    # Technical documentation & visuals
-    ├── assets/
-    ├── system_overview.md
-    ├── tools.md
-    └── transformer_architecture.md
+├── app.py                                 # Gradio web UI, Whisper STT, BYOK settings & chat loop
+├── neofinance/                            # Core application package
+│   ├── tools.py                           # 15 Gemini-callable tools & ContextVar credential guards
+│   └── models/
+│       ├── daily_transformer.py           # Custom PyTorch daily forecasting Transformer
+│       └── intraday_transformer.py        # Custom PyTorch 1-minute intraday Transformer
+├── tests/                                 # 52 unit, security & multi-user concurrency tests
+│   ├── test_app.py
+│   ├── test_tools.py
+│   └── test_transformer.py
+├── docs/                                  # Technical deep-dives & visual assets
+│   ├── assets/
+│   ├── tools.md
+│   └── transformer_architecture.md
+├── models/                                # Pre-trained PyTorch checkpoints (.pt, Git LFS)
+├── data/                                  # Cached historical market datasets (.csv)
+├── .github/workflows/ci.yml               # GitHub Actions CI (syntax check + pytest)
+├── config.json                            # Model hyperparameters & tracked checkpoints
+├── pyproject.toml                         # Project metadata & pytest configuration
+├── requirements.txt                       # Runtime dependencies
+├── .env.example                           # Environment & BYOK configuration template
+├── SECURITY.md                            # Security controls & vulnerability reporting
+└── LICENSE                                # MIT License
 ```
 
 ---
 
 ## Documentation
 
-Full technical documentation is in the [`docs/`](docs/) folder:
+Focused technical references live in [`docs/`](docs/):
 
-- [System Overview & Agentic Architecture](docs/system_overview.md)
-- [Tool Reference — all 15 tools explained](docs/tools.md)
-- [Transformer Architecture — full technical deep-dive](docs/transformer_architecture.md)
+- [Tool Reference](docs/tools.md) — all 15 Gemini-callable tools, signatures, data sources, and outputs
+- [Transformer Architecture](docs/transformer_architecture.md) — feature engineering, encoder layers, training, inference, and uncertainty modelling
+- [Security Policy](SECURITY.md) — BYOK isolation, input validation, path-traversal guards, and safe model loading
 
 ---
 

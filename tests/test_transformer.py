@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 import torch
 
-from stock_prediction_transformer import (
+from neofinance.models.daily_transformer import (
     StockDataHandler,
     StockTransformer,
     _resolve_safe_path,
